@@ -18,9 +18,9 @@ namespace flow::wayland
         std::unordered_map<std::string, WaylandGlobalInfo> m_globals;
 
     public:
-        bool connect(); // connect, registry, roundtrip, bind, add wmBase ping listener
+        bool connect();
         bool disconnect();
-        void pump(); // your non-blocking prepare_read/read_events/dispatch_pending
+        void pump(); 
         ~WaylandContext();
 
         wl_display* get_display() { return m_display; }

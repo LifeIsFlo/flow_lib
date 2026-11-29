@@ -2,12 +2,17 @@
 
 namespace flow::win32
 {
-    HRESULT Win32Window::Show(HINSTANCE& hInstance, WNDPROC wndProc)
+    Win32Window::~Win32Window()
+    {
+        close();
+    }
+
+    HRESULT Win32Window::show()
     {
         WNDCLASSEX wc{};
         wc.cbSize = sizeof(WNDCLASSEX);
-        wc.lpfnWndProc = wndProc;
-        wc.hInstance = hInstance;
+        wc.lpfnWndProc = m_wndProc;
+        wc.hInstance = m_hInstance;
         wc.lpszClassName = m_className;
         wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
         wc.style = m_wndClassStyle;
@@ -17,7 +22,7 @@ namespace flow::win32
         RECT rect = {0, 0, m_width, m_height};
         AdjustWindowRect(&rect, m_wndStyle, FALSE);
 
-        m_hwnd = CreateWindowEx(0, m_className, m_wndTitle, m_wndStyle, 0, 0, rect.right - rect.left, rect.bottom - rect.top, nullptr, nullptr, hInstance, nullptr);
+        m_hwnd = CreateWindowEx(0, m_className, m_wndTitle, m_wndStyle, 0, 0, rect.right - rect.left, rect.bottom - rect.top, nullptr, nullptr, m_hInstance, nullptr);
 
         if (!m_hwnd)
             return E_FAIL;
@@ -25,6 +30,21 @@ namespace flow::win32
         ShowWindow(m_hwnd, SW_SHOW);
 
         return S_OK;
+    }
+
+    void Win32Window::close()
+    {
+        if (m_hwnd)
+        {
+            DestroyWindow(m_hwnd);
+            
+            MSG msg;
+            while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE))
+            {
+                TranslateMessage(&msg);
+                DispatchMessage(&msg);
+            }
+        }
     }
 
     bool Win32Window::tick()

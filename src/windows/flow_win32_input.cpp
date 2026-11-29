@@ -1,5 +1,6 @@
 #include "flow_win32_input.h"
 #include "flow_keys.h"
+#include <flow_input_protocol.h>
 #include <vector>
 #include <windows.h>
 
@@ -12,7 +13,7 @@ namespace flow::win32
 
     bool Win32Input::connect()
     {
-        if (!m_instance && hwndTarget)
+        if (!m_instance)
         {
             g_vkToKey = make_vk_to_key();
             m_instance = this;
@@ -21,11 +22,11 @@ namespace flow::win32
 
             rid[0].usUsagePage = 0x01; // generic desktop
             rid[0].usUsage = 0x06;     // keyboard
-            rid[0].hwndTarget = hwndTarget;
+            rid[0].hwndTarget = m_win32Window->get_handle();
 
             rid[1].usUsagePage = 0x01;
             rid[1].usUsage = 0x02; // mouse
-            rid[1].hwndTarget = hwndTarget;
+            rid[1].hwndTarget = m_win32Window->get_handle();
 
             if (!RegisterRawInputDevices(rid, 2, sizeof(RAWINPUTDEVICE)))
             {
@@ -37,14 +38,7 @@ namespace flow::win32
         }
         else
         {
-            if (hwndTarget)
-            {
-                std::cout << "Win32Input already initialized!\n";
-            }
-            else
-            {
-                std::cout << "Specify hwndTarget!\n";
-            }
+            std::cout << "Win32Input already initialized!\n";
             return false;
         }
     }
@@ -55,6 +49,8 @@ namespace flow::win32
         UINT size = sizeof(raw);
         if (GetRawInputData(h, RID_INPUT, &raw, &size, sizeof(RAWINPUTHEADER)) == (UINT)-1)
             return;
+
+        using namespace flow::input;
 
         if (raw.header.dwType == RIM_TYPEKEYBOARD)
         {
@@ -68,15 +64,15 @@ namespace flow::win32
 
             switch (vk)
             {
-            case VK_SHIFT:
-                vk = (kb.MakeCode == 0x36) ? VK_RSHIFT : VK_LSHIFT;
-                break;
-            case VK_CONTROL:
-                vk = e0 ? VK_RCONTROL : VK_LCONTROL;
-                break;
-            case VK_MENU:
-                vk = e0 ? VK_RMENU : VK_LMENU;
-                break;
+                case VK_SHIFT:
+                    vk = (kb.MakeCode == 0x36) ? VK_RSHIFT : VK_LSHIFT;
+                    break;
+                case VK_CONTROL:
+                    vk = e0 ? VK_RCONTROL : VK_LCONTROL;
+                    break;
+                case VK_MENU:
+                    vk = e0 ? VK_RMENU : VK_LMENU;
+                    break;
             }
 
             auto key = g_vkToKey[vk];
@@ -86,16 +82,20 @@ namespace flow::win32
                 key = e0 ? input::Keys::ENTER : input::Keys::RETURN;
             }
 
-            m_pending.push_back({key, down});
+            if (down != get_key(key))
+            {
+                send_event<KeyEvent>(key, down);
+            }
         }
         else if (raw.header.dwType == RIM_TYPEMOUSE)
         {
             const RAWMOUSE& m = raw.data.mouse;
 
             // Relative movement (the normal case for a mouse)
-            if ((m.usFlags & MOUSE_MOVE_ABSOLUTE) == 0)
+            if ((m.usFlags & MOUSE_MOVE_ABSOLUTE) == 0 && (m.lLastX != 0 || m.lLastY != 0))
             {
-                m_pendingMouse.deltaPos += Vector2(m.lLastX, -m.lLastY);
+                send_event<MouseDeltaEvent>(Vector2(m.lLastX, -m.lLastY));
+                m_cursorDirty = true;
             }
             // else: absolute device (remote desktop, pen/touch emulation); lLastX/Y
             // are 0..65535 normalized coordinates, not deltas.
@@ -104,26 +104,32 @@ namespace flow::win32
             {
                 if (m.usButtonFlags & b.down)
                 {
-                    m_pendingMouse.pressed |= b.bit;
+                    send_event<MouseButtonEvent>(b.bit, true);
                 }
                 if (m.usButtonFlags & b.up)
                 {
-                    m_pendingMouse.released |= b.bit;
+                    send_event<MouseButtonEvent>(b.bit, false);
                 }
             }
 
             if (m.usButtonFlags & RI_MOUSE_WHEEL)
-                m_pendingMouse.scroll += static_cast<SHORT>(m.usButtonData) / (float)WHEEL_DELTA;
+                send_event<MouseScrollEvent>(static_cast<SHORT>(m.usButtonData) / (float)WHEEL_DELTA);
         }
     }
 
     void Win32Input::poll_platform()
     {
         POINT p;
-        if(GetCursorPos(&p)){
-            m_pendingMouse.absolutePos = Vector2((float)p.x, (float)p.y);
-            ScreenToClient(hwndTarget, &p);
-            m_pendingMouse.clientPos = Vector2((float)p.x, (float)p.y);
+        if (m_cursorDirty && GetCursorPos(&p))
+        {
+            m_cursorDirty = false;
+            auto absPos = Vector2((float)p.x, (float)p.y);
+            Vector2 relPos;
+            if (ScreenToClient(m_win32Window->get_handle(), &p))
+            {
+                relPos = Vector2((float)p.x, (float)p.y);
+            }
+            send_event<flow::input::MousePosEvent>(relPos, absPos);
         }
     }
 }

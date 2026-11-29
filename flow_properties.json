@@ -9,7 +9,7 @@
     "-Wextra",
     "-Wreturn-type",
     "-Werror",
-    "-O2",
+    "-O3",
     "-flto=auto"
   ],
   "debugArgs": [
@@ -17,7 +17,9 @@
     "-Wextra",
     "-Wreturn-type",
     "-Werror",
-    "-g"
+    "-g",
+    "-Wformat",
+    "-Wformat-security"
   ],
   "libArgs": [
     "-Wall",
@@ -37,7 +39,8 @@
   ],
   "includePathsGCC": [
     "/home/flo/Development/stb",
-    "/home/flo/Development/fast_float-main/include/fast_float"
+    "/home/flo/Development/fast_float-main/include/fast_float",
+    "/usr/include/libevdev-1.0"
   ],
   "linkerArgsMINGW": [
     "-static",
@@ -48,5 +51,10 @@
     "-lole32",
     "-luuid"
   ],
-  "linkerArgsGCC": ["-lwayland-client", "-lm"]
+  "linkerArgsGCC": [
+    "-lwayland-client",
+    "-levdev",
+    "-ludev",
+    "-lm"
+  ]
 }

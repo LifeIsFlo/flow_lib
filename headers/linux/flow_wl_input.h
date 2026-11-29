@@ -5,6 +5,8 @@
 #include <flow_input_protocol.h>
 #include <flow_wl_event_bind.h>
 #include <flow_wl_fwd.h>
+#include <flow_wl_pointer_constraints.h>
+#include <flow_wl_pointer_relative.h>
 
 namespace flow::wayland
 {
@@ -12,10 +14,16 @@ namespace flow::wayland
     {
         wl_keyboard* m_keyboard = nullptr;
         wl_pointer* m_pointer = nullptr;
+        zwp_locked_pointer_v1* m_lockedPointer = nullptr; 
+        zwp_relative_pointer_v1* m_relPointer = nullptr;
+        zwp_relative_pointer_manager_v1* m_relPointerMgr = nullptr;
+        zwp_pointer_constraints_v1* m_pointerConstraints = nullptr;
         wl_seat* m_seat = nullptr;
 
         WaylandContext* m_wlContext = nullptr;
         WaylandWindow* m_wlWindow = nullptr;
+
+        uint32_t m_enterSerial;
 
         static input::MouseButton evdev_to_button(uint32_t code)
         {
@@ -39,7 +47,7 @@ namespace flow::wayland
                 case BTN_TASK:
                     return B::MOUSE_BUTTON_7;
                 default:
-                    return static_cast<B>(0); // unknown button
+                    return B::MOUSE_BUTTON_NONE; // unknown button
             }
         }
 
@@ -156,12 +164,14 @@ namespace flow::wayland
         }
 
     public:
-        WaylandInput(WaylandContext* wlContext, WaylandWindow* wlWindow) : m_wlContext(wlContext), m_wlWindow(wlWindow)
-        {}
+        WaylandInput(WaylandContext* wlContext, WaylandWindow* wlWindow) : m_wlContext(wlContext), m_wlWindow(wlWindow) {}
         wl_seat* get_seat() { return m_seat; }
 
-    public:
         bool connect() override;
+        void ptr_lock() override;
+        void ptr_unlock() override;
+        void ptr_hide() override;
+        void ptr_show() override;
 
     protected:
         void poll_platform() override;
@@ -178,6 +188,12 @@ namespace flow::wayland
             {
                 m_pointer = wl_seat_get_pointer(seat);
                 wl_pointer_add_listener(m_pointer, &m_pointerListener, this);
+
+                if (m_relPointerMgr)
+                {
+                    m_relPointer = zwp_relative_pointer_manager_v1_get_relative_pointer(m_relPointerMgr, m_pointer);
+                    zwp_relative_pointer_v1_add_listener(m_relPointer, &m_relPointerListener, this);
+                }
             }
         }
         void kb_key(wl_keyboard*, uint32_t, uint32_t, uint32_t key, uint32_t state)
@@ -185,31 +201,32 @@ namespace flow::wayland
             bool down = state == WL_KEYBOARD_KEY_STATE_PRESSED; // KEY_* from input-event-codes.h
 
             const auto k = key < g_evdevToKeys.size() ? g_evdevToKeys[key] : input::Keys::NONE;
-            m_pending.push_back({k, down});
+            send_event<flow::input::KeyEvent>(k, down);
         }
         void ptr_motion(wl_pointer*, uint32_t, wl_fixed_t x, wl_fixed_t y)
         {
-            m_pendingMouse.clientPos = {(float)wl_fixed_to_double(x), (float)wl_fixed_to_double(y)};
+            send_event<flow::input::MousePosEvent>(Vector2((float)wl_fixed_to_double(x), (float)wl_fixed_to_double(y)), Vector2(0, 0));
+        }
+        void ptr_enter(wl_pointer*, uint32_t serial, wl_surface*, wl_fixed_t, wl_fixed_t)
+        {
+            m_enterSerial = serial;
+        }
+        void ptr_rel_motion(zwp_relative_pointer_v1*, uint32_t, uint32_t, wl_fixed_t, wl_fixed_t, wl_fixed_t dx_unaccel, wl_fixed_t dy_unaccel)
+        {
+            send_event<flow::input::MouseDeltaEvent>(Vector2((float)wl_fixed_to_double(dx_unaccel), (float)wl_fixed_to_double(dy_unaccel)));
         }
         void ptr_axis(wl_pointer*, uint32_t, uint32_t axis, wl_fixed_t value)
         {
             if (axis == 0)
             {
-                m_pendingMouse.scroll = wl_fixed_to_double(value);
+                send_event<flow::input::MouseScrollEvent>((float)wl_fixed_to_double(value));
             }
         }
         void ptr_button(wl_pointer*, uint32_t, uint32_t, uint32_t button, uint32_t state)
         {
             bool down = state == WL_POINTER_BUTTON_STATE_PRESSED;
 
-            if (down)
-            {
-                m_pendingMouse.pressed |= evdev_to_button(button);
-            }
-            else
-            {
-                m_pendingMouse.released |= evdev_to_button(button);
-            }
+            send_event<flow::input::MouseButtonEvent>(evdev_to_button(button), down);
         }
 
         wl_seat_listener m_seatListener = {
@@ -226,7 +243,7 @@ namespace flow::wayland
         };
 
         wl_pointer_listener m_pointerListener = {
-            .enter = no_op<wl_pointer*, uint32_t, wl_surface*, wl_fixed_t, wl_fixed_t>,
+            .enter = WaylandEventBind<&WaylandInput::ptr_enter>::call,
             .leave = no_op<wl_pointer*, uint32_t, wl_surface*>,
             .motion = WaylandEventBind<&WaylandInput::ptr_motion>::call,
             .button = WaylandEventBind<&WaylandInput::ptr_button>::call,
@@ -237,6 +254,11 @@ namespace flow::wayland
             .axis_discrete = no_op<wl_pointer*, uint32_t, int32_t>,
             .axis_value120 = no_op<wl_pointer*, uint32_t, int32_t>,
             .axis_relative_direction = no_op<wl_pointer*, uint32_t, uint32_t>,
-            .warp = no_op<wl_pointer*, wl_fixed_t, wl_fixed_t>};
+            .warp = no_op<wl_pointer*, wl_fixed_t, wl_fixed_t>,
+        };
+
+        zwp_relative_pointer_v1_listener m_relPointerListener = {
+            .relative_motion = WaylandEventBind<&WaylandInput::ptr_rel_motion>::call,
+        };
     };
 }

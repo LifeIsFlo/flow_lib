@@ -45,9 +45,9 @@ namespace flow
             ConsoleEffect(
                 const Color foregroundColor = Color(),
                 const Color backgroundColor = Color(0, 0, 0),
-                const std::vector<ConsoleStyle> stylesIn = {CONSOLE_STYLE_NONE}) : foreColor(foregroundColor), backColor(backgroundColor), styles(stylesIn)
-            {
-            }
+                const std::vector<ConsoleStyle> stylesIn = {CONSOLE_STYLE_NONE}) 
+                : foreColor(foregroundColor), backColor(backgroundColor), styles(stylesIn)
+            {}
 
             std::string ToString() const
             {
@@ -86,14 +86,19 @@ namespace flow
             Console& operator=(Console&&) = delete;
 
         public:
+            static void turn_optimisations(bool enable)
+            {
+                std::ios::sync_with_stdio(!enable);
+            }
+
             static void WriteLine(const std::string_view msg)
             {
-                std::cout << msg << std::endl;
+                std::cout << msg << "\n";
             }
 
             static void WriteLine(const std::string_view msg, const ConsoleEffect& color)
             {
-                std::cout << color.ToString(msg) << std::endl;
+                std::cout << color.ToString(msg) << "\n";
             }
 
             static void Write(const std::string_view msg)
@@ -108,7 +113,7 @@ namespace flow
 
             static void Clear()
             {
-                std::cout << "\033[H\033[2J" << std::flush;
+                std::cout << "\033[H\033[2J";
             }
 
             static std::string ReadLine()
@@ -126,8 +131,6 @@ namespace flow
             Debug(Debug&&) = delete;
             Debug& operator=(const Debug&) = delete;
             Debug& operator=(Debug&&) = delete;
-
-        public:
         };
     }
 }

@@ -1,5 +1,5 @@
 #pragma once
-#include <flow_buttons_mouse.h>
+#include <flow_mouse_buttons.h>
 #include <flow_keys.h>
 #include <flow_vector2.h>
 
@@ -7,32 +7,29 @@ namespace flow::input
 {
     struct KeyEvent
     {
-        Keys key;
-        bool down;
+        Keys key = Keys::NONE;
+        bool down = false;
     };
 
-    struct MouseEvent
+    struct MouseButtonEvent
     {
-        Vector2 deltaPos;
-        float scroll;
-        uint8_t pressed;
-        uint8_t released;
-        Vector2 absolutePos;
-        Vector2 clientPos;
+        uint8_t button = MOUSE_BUTTON_NONE;
+        bool down = false;
+    };
 
-        void nullify_keep_pos()
-        {
-            deltaPos = Vector2::ZERO;
-            scroll = 0;
-            pressed = 0;
-            released = 0;
-        }
+    struct MouseDeltaEvent
+    {
+        Vector2 deltaPos = Vector2::ZERO;
+    };
 
-        void nullify_no_keep_pos()
-        {
-            nullify_keep_pos();
-            absolutePos = Vector2::ZERO;
-            clientPos = Vector2::ZERO;
-        }
+    struct MousePosEvent
+    {
+        Vector2 clientPos = Vector2::ZERO;
+        Vector2 absolutePos = Vector2::ZERO;
+    };
+
+    struct MouseScrollEvent
+    {
+        float scroll = 0;
     };
 }

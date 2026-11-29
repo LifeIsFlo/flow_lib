@@ -1,53 +1,62 @@
+#include <flow_evdev_gamepad.h>
+#include <flow_evdev_util.h>
 #include <flow_util.h>
-#include <flow_wl_context.h>
-#include <flow_wl_input.h>
-#include <flow_wl_window.h>
+#include <flow_vector2.h>
 #include <iostream>
+#include <thread>
 
-static wl_buffer* make_buffer(flow::wayland::WaylandContext* wlContext, flow::wayland::WaylandWindow* window)
-{
-    int width = window->get_width();
-    int height = window->get_height();
+static volatile std::sig_atomic_t g_running = 1;
+static void on_signal(int) { g_running = 0; }
 
-    int stride = width * 4;
-    int size = stride * height;
-    int fd = memfd_create("flow-buffer", 0);
-    ftruncate(fd, size);
-    auto* px = (uint32_t*)mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
-    std::fill(px, px + width * height, 0xFF202830u); // XRGB8888
-    wl_shm_pool* pool = wl_shm_create_pool(wlContext->get_shm(), fd, size);
-    wl_buffer* buf = wl_shm_pool_create_buffer(pool, 0, width, height, stride, WL_SHM_FORMAT_XRGB8888);
-    wl_shm_pool_destroy(pool);
-    close(fd);
-    return buf; // (leaks the mapping; fine for a demo)
-}
+volatile float stick_l = 0;
+volatile int btn = 0;
 
 int main()
 {
-    flow::wayland::WaylandContext wlContext{};
-    if (!wlContext.connect()) return 1;
+    std::signal(SIGINT, on_signal);
+    std::signal(SIGTERM, on_signal);
 
-    flow::wayland::WaylandWindow window{&wlContext, 800, 600};
-    window.show();
+    std::vector<std::unique_ptr<flow::linux::EvdevGamepad>> gamepads{};
 
-    window.attach_surface_buffer(make_buffer(&wlContext, &window), 0, 0);
-    window.commit_surface();
-
-    flow::wayland::WaylandInput wlInput{&wlContext, &window};
-    wlInput.connect();
-
-    //flow::util::StageTimer mainTimer{"mainTimer"};
-    while (window.tick())
+    for (const std::string& node : flow::linux::list_joystick_nodes())
     {
-        wlContext.pump();
-        wlInput.poll();
-
-        std::cout << std::to_string(wlInput.get_mouse(flow::input::MOUSE_BUTTON_ALL)) << "\n";
-
-        if(wlInput.get_key_down(flow::input::Keys::ESCAPE)) break;
+        std::cout << node << "\n";
+        std::unique_ptr<flow::linux::EvdevGamepad> pad = std::make_unique<flow::linux::EvdevGamepad>(node);
+        if (pad->connect())
+        {
+            std::cout << pad->get_info().name << " has connected!\n";
+            gamepads.push_back(std::move(pad));
+        }
+        else
+        {
+            std::cout << "couldn't connect!";
+            return 1;
+        }
     }
 
-    wlContext.disconnect();
+    if (gamepads.empty())
+    {
+        flow::io::Console::WriteLine("no gamepads found!");
+        return 1;
+    }
+
+    flow::io::Console::turn_optimisations(true);
+    while (g_running)
+    {
+        for (auto& pad : gamepads)
+        {
+            if (!pad->poll())
+            {
+                g_running = false;
+                break;
+            }
+
+            flow::io::Console::Clear();
+            pad->print_all();
+        }
+    }
+
+    std::cout << "stopped!";
 
     return 0;
 }

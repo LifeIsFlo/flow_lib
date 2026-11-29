@@ -1,8 +1,9 @@
 #pragma once
-#include <flow_input_protocol.h>
-#include <flow_input_events.h>
 #include <flow_buttons_mouse.h>
+#include <flow_input_events.h>
+#include <flow_input_protocol.h>
 #include <flow_keys.h>
+#include <flow_win32_window.h>
 #include <vector>
 #include <windows.h>
 
@@ -12,10 +13,15 @@ namespace flow::win32
     {
         static Win32Input* m_instance;
 
+        Win32Window* m_win32Window;
+
+        bool m_cursorDirty;
+
     public:
+        Win32Input(Win32Window* win32Window) : m_win32Window(win32Window) {}
+
         bool connect() override;
 
-        HWND hwndTarget = nullptr;
         struct ButtonMap
         {
             USHORT down, up;
@@ -112,6 +118,19 @@ namespace flow::win32
         static Win32Input* get_instance()
         {
             return m_instance;
+        }
+
+        void ptr_lock() override
+        {
+        }
+        void ptr_unlock() override
+        {
+        }
+        void ptr_hide() override
+        {
+        }
+        void ptr_show() override
+        {
         }
 
     protected:
