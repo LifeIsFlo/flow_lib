@@ -1,4 +1,4 @@
-#include "flow_dxutil.h"
+#include "dxutil.h"
 #include <memory>
 
 namespace flow::win32::util
@@ -39,9 +39,9 @@ namespace flow::win32::util
         return projectionMatrix;
     }
 
-    float4x4a XMMATRIXToFloat4x4A(const DirectX::XMMATRIX& xmMatrix)
+    matrix4x4a XMMATRIXToFloat4x4A(const DirectX::XMMATRIX& xmMatrix)
     {
-        return std::bit_cast<float4x4a>(xmMatrix);
+        return std::bit_cast<matrix4x4a>(xmMatrix);
     }
 
     std::wstring u16string_to_wstring(const std::u16string& u16_string)

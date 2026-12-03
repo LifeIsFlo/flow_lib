@@ -29,7 +29,7 @@
 #include <vector>
 
 // ---------------------------------------------------------------------------
-// Controller identification (mirrors the enums in flow_input_gamepad_info.h;
+// Controller identification (mirrors the enums in input_gamepad_info.h;
 // swap these for flow::input::GamepadVID / GamepadPID / ControllerType).
 // ---------------------------------------------------------------------------
 enum class ControllerType

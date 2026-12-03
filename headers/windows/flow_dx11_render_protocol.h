@@ -1,8 +1,8 @@
 #pragma once
-#include "flow_dx11_pixel_shader.h"
-#include "flow_dx11_vertex_shader.h"
-#include <flow_win32_window.h>
-#include "flow_dxfwd.h"
+#include "dx11_pixel_shader.h"
+#include "dx11_vertex_shader.h"
+#include <win32_window.h>
+#include "dxfwd.h"
 #include <string>
 
 namespace flow::win32

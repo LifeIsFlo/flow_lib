@@ -1,11 +1,11 @@
 #pragma once
-#include "flow_data_registry.h"
-#include "flow_dx11_pixel_shader.h"
-#include "flow_dx11_vertex_shader.h"
+#include "data_registry.h"
+#include "dx11_pixel_shader.h"
+#include "dx11_vertex_shader.h"
 
 namespace flow::win32
 {
-    class flow_dx11_shader_database
+    class dx11_shader_database
     {
         DataRegistry<DX11VertexShader> _vertexShaders;
         DataRegistry<DX11PixelShader> _pixelShaders;

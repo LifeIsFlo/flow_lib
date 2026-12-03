@@ -1,10 +1,10 @@
-#include "flow_win32_input.h"
-#include "flow_keys.h"
-#include <flow_input_protocol.h>
+#include "win32_input.h"
+#include "keys.h"
+#include <input_protocol.h>
 #include <vector>
 #include <windows.h>
 
-#include "flow_io.h"
+#include "io.h"
 
 namespace flow::win32
 {
@@ -84,7 +84,7 @@ namespace flow::win32
 
             if (down != get_key(key))
             {
-                send_event<KeyEvent>(key, down);
+                emplace_event<KeyEvent>(key, down);
             }
         }
         else if (raw.header.dwType == RIM_TYPEMOUSE)
@@ -94,7 +94,7 @@ namespace flow::win32
             // Relative movement (the normal case for a mouse)
             if ((m.usFlags & MOUSE_MOVE_ABSOLUTE) == 0 && (m.lLastX != 0 || m.lLastY != 0))
             {
-                send_event<MouseDeltaEvent>(Vector2(m.lLastX, -m.lLastY));
+                emplace_event<MouseDeltaEvent>(Vector2(m.lLastX, -m.lLastY));
                 m_cursorDirty = true;
             }
             // else: absolute device (remote desktop, pen/touch emulation); lLastX/Y
@@ -104,16 +104,16 @@ namespace flow::win32
             {
                 if (m.usButtonFlags & b.down)
                 {
-                    send_event<MouseButtonEvent>(b.bit, true);
+                    emplace_event<MouseButtonEvent>(b.bit, true);
                 }
                 if (m.usButtonFlags & b.up)
                 {
-                    send_event<MouseButtonEvent>(b.bit, false);
+                    emplace_event<MouseButtonEvent>(b.bit, false);
                 }
             }
 
             if (m.usButtonFlags & RI_MOUSE_WHEEL)
-                send_event<MouseScrollEvent>(static_cast<SHORT>(m.usButtonData) / (float)WHEEL_DELTA);
+                emplace_event<MouseScrollEvent>(static_cast<SHORT>(m.usButtonData) / (float)WHEEL_DELTA);
         }
     }
 
@@ -129,7 +129,7 @@ namespace flow::win32
             {
                 relPos = Vector2((float)p.x, (float)p.y);
             }
-            send_event<flow::input::MousePosEvent>(relPos, absPos);
+            emplace_event<flow::input::MousePosEvent>(relPos, absPos);
         }
     }
 }

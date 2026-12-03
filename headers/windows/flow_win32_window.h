@@ -1,5 +1,5 @@
 #pragma once
-#include <flow_fwd.h>
+#include <fwd.h>
 #include <windows.h>
 
 namespace flow::win32

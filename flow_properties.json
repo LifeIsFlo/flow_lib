@@ -54,7 +54,6 @@
   "linkerArgsGCC": [
     "-lwayland-client",
     "-levdev",
-    "-ludev",
-    "-lm"
+    "-ludev"
   ]
 }

@@ -1,7 +1,7 @@
-#include <flow_io.h>
-#include <flow_util.h>
-#include <flow_win32_input.h>
-#include <flow_win32_window.h>
+#include <io.h>
+#include <util.h>
+#include <win32_input.h>
+#include <win32_window.h>
 #include <windows.h>
 
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
@@ -32,20 +32,20 @@ int run()
     flow::win32::Win32Input win32Input{&window};
     //flow::io::Console::turn_optimisations(true);
 
-    flow::util::StageTimer<1000.0f, std::chrono::microseconds> mainTimer{"mainTimer"};
+    flow::util::FrameTimer<1000.0f, std::chrono::microseconds> mainTimer{"mainTimer"};
     if (win32Input.connect())
     {
         while (true)
         {
             if (!window.tick() || win32Input.get_key_down(flow::input::Keys::ESCAPE)) break;
 
-            mainTimer.start();
+            mainTimer.begin_frame();
             win32Input.poll();
             for (int i = 0; i < 10000; i++)
             {
                 win32Input.get_key_down(flow::input::Keys::A);
             }
-            mainTimer.stop();
+            mainTimer.end_frame();
         }
     }
 

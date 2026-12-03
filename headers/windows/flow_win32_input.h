@@ -1,9 +1,9 @@
 #pragma once
-#include <flow_buttons_mouse.h>
-#include <flow_input_events.h>
-#include <flow_input_protocol.h>
-#include <flow_keys.h>
-#include <flow_win32_window.h>
+#include <buttons_mouse.h>
+#include <input_events.h>
+#include <input_protocol.h>
+#include <keys.h>
+#include <win32_window.h>
 #include <vector>
 #include <windows.h>
 

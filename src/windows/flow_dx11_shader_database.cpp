@@ -1,11 +1,11 @@
-#include "flow_dx11_shader_database.h"
-#include "flow_dxutil.h"
-#include "flow_io.h"
+#include "dx11_shader_database.h"
+#include "dxutil.h"
+#include "io.h"
 #include <filesystem>
 
 namespace flow::win32
 {
-    void flow_dx11_shader_database::InitializeShaders(ID3D11Device* g_device)
+    void dx11_shader_database::InitializeShaders(ID3D11Device* g_device)
     {
         for (auto& ps : _pixelShaders)
         {
@@ -19,7 +19,7 @@ namespace flow::win32
         }
     }
 
-    DX11PixelShader* flow_dx11_shader_database::LoadDX11PixelShader(const std::string& assetLocation)
+    DX11PixelShader* dx11_shader_database::LoadDX11PixelShader(const std::string& assetLocation)
     {
         if (!_pixelShaders.contains(assetLocation))
         {
@@ -36,7 +36,7 @@ namespace flow::win32
 
         return _pixelShaders[assetLocation].get();
     }
-    DX11VertexShader* flow_dx11_shader_database::LoadDX11VertexShader(const std::string& assetLocation, const std::vector<D3D11_INPUT_ELEMENT_DESC>& ILDesc)
+    DX11VertexShader* dx11_shader_database::LoadDX11VertexShader(const std::string& assetLocation, const std::vector<D3D11_INPUT_ELEMENT_DESC>& ILDesc)
     {
         if (!_pixelShaders.contains(assetLocation))
         {
